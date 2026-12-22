@@ -123,7 +123,27 @@ O `Dockerfile` é multi-stage (`sdk` para build, `aspnet` para runtime), roda co
 
 ### Configuração por ambiente
 
-`ConfigureInjections` escolhe a connection string pelo ambiente: `DefaultConnection` em `Development`, `ProductionConnection` nos demais. Variáveis de ambiente sobrescrevem o `appsettings`, então em produção use `ConnectionStrings__ProductionConnection` (ou o secret manager do seu host) em vez de versionar credenciais.
+`ConfigureInjections` escolhe a connection string pelo ambiente: `DefaultConnection` em `Development`, `ProductionConnection` nos demais. Como `AddEnvironmentVariables()` é a última fonte registrada, variáveis de ambiente sobrescrevem qualquer `appsettings`.
+
+O repositório **não versiona credencial de ambiente real**. As únicas que aparecem no código são o padrão local (`localhost`, senha `root`), que serve só para desenvolvimento. Em produção, a connection string vem de fora:
+
+```bash
+# Docker
+docker run -p 8080:8080 \
+  -e ASPNETCORE_ENVIRONMENT=Production \
+  -e ConnectionStrings__ProductionConnection="Host=SEU_HOST;Port=5432;Database=busca_casa;Username=SEU_USER;Password=SUA_SENHA;" \
+  buscacasa
+```
+
+```bash
+# systemd / VPS: /etc/buscacasa.env
+ASPNETCORE_ENVIRONMENT=Production
+ConnectionStrings__ProductionConnection=Host=SEU_HOST;Port=5432;Database=busca_casa;Username=SEU_USER;Password=SUA_SENHA;
+```
+
+Se `ProductionConnection` não estiver definida, a API **falha na subida** com `InvalidOperationException: String de connexão não encontrada.` — falhar cedo é melhor que subir apontando para o banco errado.
+
+`appsettings.Production.json` está no `.gitignore`: se precisar de um arquivo local de produção, ele fica fora do controle de versão. Para desenvolvimento, use `dotnet user-secrets`.
 
 ## Endpoints
 

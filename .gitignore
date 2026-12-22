@@ -361,3 +361,8 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Configuração local com credenciais (nunca versionar)
+appsettings.Production.json
+appsettings.*.Local.json
+.env
